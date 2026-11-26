@@ -79,6 +79,10 @@ fun JarvisApp(prefs: JarvisPrefs) {
             sendToService(ctx, JarvisService.ACTION_START)
         }
     }
+    // Quando você diz "Ei Jarvis", volta para a tela da esfera
+    LaunchedEffect(JarvisLog.wakeTick.intValue) {
+        if (JarvisLog.wakeTick.intValue > 0) page = Page.HOME
+    }
     LaunchedEffect(Unit) {
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)

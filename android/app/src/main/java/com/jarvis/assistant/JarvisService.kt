@@ -18,6 +18,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
@@ -37,6 +38,7 @@ object JarvisLog {
     val level = mutableStateOf(0f)
     val lastUser = mutableStateOf("")
     val lastReply = mutableStateOf("")
+    val wakeTick = mutableIntStateOf(0)
     private val main = Handler(Looper.getMainLooper())
     fun set(s: JState) = main.post { state.value = s; if (s != JState.LISTENING) level.value = 0f }
     fun add(s: String) {
@@ -164,12 +166,31 @@ class JarvisService : Service() {
                     builder.setKeyword(Porcupine.BuiltInKeyword.JARVIS)
                     JarvisLog.add("🎙️ Palavra de ativação: \"Jarvis\"")
                 }
-                porcupine = builder.build(applicationContext) { _ -> main.post { onWakeWord() } }
+                porcupine = builder.build(applicationContext) { _ -> main.post { openApp(); onWakeWord() } }
             }
             porcupine?.start()
             wakeListening = true
         } catch (e: Exception) {
             JarvisLog.add("Erro na palavra de ativacao: ${e.message}")
+        }
+    }
+
+    /** Traz o app para a frente (até com a tela bloqueada) quando você diz "Ei Jarvis". */
+    private fun openApp() {
+        if (busy) return
+        JarvisLog.wakeTick.intValue++
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            JarvisLog.add("⚠️ Para abrir o app com a voz, ative \"Permitir abrir apps\" nas Configurações.")
+            return
+        }
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            )
+        } catch (e: Exception) {
+            JarvisLog.add("Não consegui abrir o app: ${e.message}")
         }
     }
 
