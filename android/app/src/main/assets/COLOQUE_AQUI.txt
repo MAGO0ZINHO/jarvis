@@ -1,0 +1,7 @@
+Para usar a palavra personalizada "Ei Jarvis", coloque nesta pasta:
+
+  ei_jarvis.ppn            -> criado no Picovoice Console (idioma Portugues, plataforma Android)
+  porcupine_params_pt.pv   -> modelo em portugues:
+     https://github.com/Picovoice/porcupine/tree/master/lib/common
+
+Os nomes precisam ser exatamente esses. Sem esses arquivos, o app usa a palavra pronta "Jarvis".

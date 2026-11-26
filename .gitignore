@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+.idea/
+__pycache__/
+jarvis_config.json
+*.iml
