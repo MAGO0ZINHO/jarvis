@@ -232,7 +232,11 @@ fun ConfigPage(prefs: JarvisPrefs) {
     ) {
         HudPanel {
             HudLabel("Chaves")
-            HudField("API Claude (console.anthropic.com)", claude, secret = true) { claude = it }
+            Text(
+                "A chave do Claude é opcional. Em branco, o Jarvis usa o modo gratuito offline.",
+                color = HudText.copy(alpha = 0.6f), fontFamily = HudFont, fontSize = 11.sp,
+            )
+            HudField("API Claude (opcional)", claude, secret = true) { claude = it }
             HudField("Picovoice (console.picovoice.ai)", pico, secret = true) { pico = it }
             HudField("Modelo", model) { model = it }
         }

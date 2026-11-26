@@ -10,7 +10,7 @@ import java.util.Date
 import java.util.Locale
 
 /** O "cerebro": manda o pedido para o Claude, executa as ferramentas e devolve a resposta falada. */
-class Brain(private val prefs: JarvisPrefs, private val tools: Tools) {
+class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private val local: LocalBrain) {
 
     // Guarda as ultimas falas (so texto) para o Jarvis entender continuacoes
     private val history = mutableListOf<JSONObject>()
@@ -29,6 +29,9 @@ class Brain(private val prefs: JarvisPrefs, private val tools: Tools) {
     }
 
     fun ask(userText: String): String {
+        // Sem chave do Claude: usa o cérebro local gratuito
+        if (prefs.claudeKey.isBlank()) return local.ask(userText)
+
         val messages = JSONArray()
         history.takeLast(10).forEach { messages.put(it) }
         messages.put(JSONObject().put("role", "user").put("content", userText))
