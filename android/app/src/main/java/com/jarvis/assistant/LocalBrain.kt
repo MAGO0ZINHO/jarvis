@@ -52,9 +52,21 @@ class LocalBrain(private val ctx: Context, private val tools: Tools) {
 
             has(t, "cancela", "cancelar", "cancele") && has(t, "desligamento", "desligar", "reiniciar") ->
                 pc("cancelar_desligamento")
+            (mentionsPc || has(t, "tela", "monitor")) && has(t, "desliga", "desligar", "apaga", "apague") && has(t, "tela", "monitor") ->
+                pc("desligar_tela")
+            mentionsPc && has(t, "desliga", "desligar", "desligue") && Regex("\\d+").containsMatchIn(wordsToDigits(t)) -> {
+                val n = Regex("(\\d+)").find(wordsToDigits(t))!!.groupValues[1].toInt()
+                pc("desligar_em", JSONObject().put("minutos", if (has(t, "hora", "horas")) n * 60 else n))
+            }
             mentionsPc && has(t, "desliga", "desligar", "desligue") -> pc("desligar")
+            mentionsPc && has(t, "hiberna", "hibernar", "hiberne") -> pc("hibernar")
+            mentionsPc && has(t, "sair da conta", "deslogar", "logoff", "sai da conta") -> pc("sair_da_conta")
+            has(t, "mensagem", "avisa", "avise") && onPc -> {
+                val texto = t.replace(Regex(".*?\\b(mensagem|avisa|avise)\\b\\s*(no|na|pro|para o|para a)?\\s*(pc|computador)?\\s*(dizendo|falando|que)?\\s*"), "")
+                pc("mensagem", JSONObject().put("texto", texto.ifBlank { "Mensagem do Jarvis" }))
+            }
             mentionsPc && has(t, "reinicia", "reiniciar", "reinicie") -> pc("reiniciar")
-            mentionsPc && has(t, "suspende", "suspender", "dormir", "hiberna", "hibernar") -> pc("suspender")
+            mentionsPc && has(t, "suspende", "suspender", "dormir") -> pc("suspender")
             mentionsPc && has(t, "bloqueia", "bloquear", "bloqueie", "trava", "travar") -> pc("bloquear")
             mentionsPc && has(t, "status", "esta ligado", "ta ligado", "online") -> Pair(tool("status_pc"), true)
             mentionsPc && has(t, "liga", "ligar", "ligue", "acorda", "acende", "inicia", "iniciar") ->

@@ -119,16 +119,18 @@ private const val TOOLS_JSON = """
   },
   {
     "name": "comando_pc",
-    "description": "Executa uma acao no PC (ele precisa estar ligado). Acoes: abrir_app (campo nome), abrir_url (campo url), desligar, reiniciar, suspender, bloquear, cancelar_desligamento, volume (campos direcao e passos), midia (campo tecla), listar_apps.",
+    "description": "Executa uma acao no PC (ele precisa estar ligado). Acoes: abrir_app (campo nome), abrir_url (campo url), desligar, reiniciar, suspender, hibernar, bloquear, sair_da_conta, desligar_tela, desligar_em (campo minutos), cancelar_desligamento, mensagem (campo texto), volume (campos direcao e passos), midia (campo tecla), listar_apps.",
     "input_schema": {
       "type": "object",
       "properties": {
-        "acao": {"type": "string", "enum": ["abrir_app", "abrir_url", "desligar", "reiniciar", "suspender", "bloquear", "cancelar_desligamento", "volume", "midia", "listar_apps"]},
+        "acao": {"type": "string", "enum": ["abrir_app", "abrir_url", "desligar", "reiniciar", "suspender", "hibernar", "bloquear", "sair_da_conta", "desligar_tela", "desligar_em", "cancelar_desligamento", "mensagem", "volume", "midia", "listar_apps"]},
         "nome": {"type": "string", "description": "Nome do programa, ex: spotify, chrome, steam"},
         "url": {"type": "string"},
         "direcao": {"type": "string", "enum": ["subir", "baixar", "mudo"]},
         "passos": {"type": "integer", "description": "Cada passo muda cerca de 2 por cento do volume. Padrao 5."},
-        "tecla": {"type": "string", "enum": ["play_pause", "proxima", "anterior"]}
+        "tecla": {"type": "string", "enum": ["play_pause", "proxima", "anterior"]},
+        "minutos": {"type": "integer"},
+        "texto": {"type": "string"}
       },
       "required": ["acao"]
     }

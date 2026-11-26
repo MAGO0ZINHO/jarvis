@@ -16,6 +16,7 @@ class JarvisPrefs(context: Context) {
     var pcIp: String get() = get("pcIp"); set(v) = set("pcIp", v)
     var pcPort: String get() = get("pcPort", "8765"); set(v) = set("pcPort", v)
     var pcToken: String get() = get("pcToken"); set(v) = set("pcToken", v)
+    var pcName: String get() = get("pcName"); set(v) = set("pcName", v)
 
     // Voz
     var voiceName: String get() = get("voiceName"); set(v) = set("voiceName", v)

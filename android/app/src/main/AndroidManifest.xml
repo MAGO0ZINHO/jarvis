@@ -38,6 +38,28 @@
         </activity>
 
         <service
+            android:name=".WakePcTile"
+            android:exported="true"
+            android:icon="@android:drawable/ic_lock_power_off"
+            android:label="Ligar PC"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".ShutdownPcTile"
+            android:exported="true"
+            android:icon="@android:drawable/ic_menu_close_clear_cancel"
+            android:label="Desligar PC"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".JarvisService"
             android:exported="false"
             android:foregroundServiceType="microphone" />

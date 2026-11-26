@@ -55,7 +55,7 @@ val HudDeep = Color(0xFF020B0D)
 val HudPanelBg = Color(0xFF051A1E)
 val HudFont = FontFamily.Monospace
 
-enum class Page { HOME, LOG, TEXT, CONFIG }
+enum class Page { HOME, LOG, PC, TEXT, CONFIG }
 
 /** Fundo escuro com a faixa de luz ciano vertical no meio. */
 @Composable
@@ -144,7 +144,7 @@ fun HudField(label: String, value: String, secret: Boolean = false, onChange: (S
 // ---------- Barra inferior com o botão de microfone no centro ----------
 
 @Composable
-fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit, onPower: () -> Unit) {
+fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(86.dp)) {
         Canvas(Modifier.fillMaxWidth().height(64.dp).align(Alignment.BottomCenter)) {
             val w = size.width
@@ -173,7 +173,7 @@ fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit, onPower:
             NavItem(page == Page.LOG, { onPage(Page.LOG) }) { tint ->
                 Icon(Icons.AutoMirrored.Filled.List, "Histórico", tint = tint)
             }
-            NavItem(false, onPower) { tint ->
+            NavItem(page == Page.PC, { onPage(Page.PC) }) { tint ->
                 Canvas(Modifier.size(22.dp)) { drawPower(center, size.minDimension * 0.85f, tint) }
             }
             Spacer(Modifier.width(76.dp))

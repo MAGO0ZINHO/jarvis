@@ -108,6 +108,7 @@ fun JarvisApp(prefs: JarvisPrefs) {
                         if (micGranted(ctx)) sendToService(ctx, JarvisService.ACTION_TEXT, text)
                         page = Page.HOME
                     }
+                    Page.PC -> PcPage(prefs)
                     Page.CONFIG -> ConfigPage(prefs)
                 }
             }
@@ -115,7 +116,6 @@ fun JarvisApp(prefs: JarvisPrefs) {
                 page = page,
                 onPage = { page = it },
                 onMic = { page = Page.HOME; activate() },
-                onPower = { wakePc(ctx, prefs) },
             )
         }
     }
@@ -245,7 +245,7 @@ fun ConfigPage(prefs: JarvisPrefs) {
             HudField("Modelo", model) { model = it }
         }
         HudPanel {
-            HudLabel("Computador")
+            HudLabel("Computador (avançado)")
             HudField("MAC (AA:BB:CC:DD:EE:FF)", mac) { mac = it }
             HudField("IP (ex: 192.168.0.10)", ip) { ip = it }
             HudField("Porta", port) { port = it }
