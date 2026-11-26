@@ -84,14 +84,37 @@ PORT = int(CFG["port"])
 # ---------------------------------------------------------------- rede
 
 def local_ip() -> str:
+    """IP do PC na rede local. Funciona mesmo sem internet."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect(("8.8.8.8", 80))
-        return s.getsockname()[0]
+        s.connect(("10.255.255.255", 1))  # não envia nada, só descobre a placa de rede usada
+        ip = s.getsockname()[0]
+        if not ip.startswith("127."):
+            return ip
     except OSError:
-        return "127.0.0.1"
+        pass
     finally:
         s.close()
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if ip.startswith(("192.168.", "10.", "172.")):
+                return ip
+    except OSError:
+        pass
+    return "127.0.0.1"
+
+
+def allow_firewall():
+    """Libera as portas do Jarvis no Firewall do Windows (pede permissão de administrador uma vez)."""
+    if not IS_WIN:
+        return
+    rules = (
+        'netsh advfirewall firewall delete rule name="Jarvis PC (TCP)" & '
+        'netsh advfirewall firewall delete rule name="Jarvis PC (UDP)" & '
+        f'netsh advfirewall firewall add rule name="Jarvis PC (TCP)" dir=in action=allow protocol=TCP localport={PORT} profile=any & '
+        f'netsh advfirewall firewall add rule name="Jarvis PC (UDP)" dir=in action=allow protocol=UDP localport={DISCOVERY_PORT} profile=any'
+    )
+    ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", "/c " + rules, None, 0)
 
 
 def get_macs() -> list:
@@ -389,6 +412,7 @@ def run_tray() -> bool:
         pystray.MenuItem(lambda i: f"PIN de pareamento: {CFG['pin']}", None, enabled=False),
         pystray.MenuItem(lambda i: f"{socket.gethostname()}  ·  {local_ip()}:{PORT}", None, enabled=False),
         pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Liberar no Firewall (se o celular não achar o PC)", lambda i, it: allow_firewall()),
         pystray.MenuItem("Gerar novo PIN (desconecta celulares)", new_pin),
         pystray.MenuItem("Iniciar com o Windows", lambda i, it: set_autostart(not autostart_enabled()),
                          checked=lambda it: autostart_enabled()),
@@ -417,6 +441,14 @@ def main():
         except Exception:
             pass
         CFG["autostart_set"] = True
+        save_config(CFG)
+
+    if IS_WIN and not CFG.get("firewall_set"):
+        try:
+            allow_firewall()
+        except Exception:
+            pass
+        CFG["firewall_set"] = True
         save_config(CFG)
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)

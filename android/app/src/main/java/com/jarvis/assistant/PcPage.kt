@@ -94,8 +94,19 @@ fun PcPage(prefs: JarvisPrefs) {
 
     // Verifica a cada 3 segundos se o PC está online
     LaunchedEffect(paired) {
+        var misses = 0
         while (paired) {
-            val s = withContext(Dispatchers.IO) { PcClient(prefs).status() }
+            var s = withContext(Dispatchers.IO) { PcClient(prefs).status() }
+            // Se o PC sumiu, pode ter mudado de IP: procura de novo pelo nome
+            if (s == null && ++misses % 3 == 1) {
+                val again = withContext(Dispatchers.IO) { try { PcClient(prefs).discover(1500) } catch (_: Exception) { emptyList() } }
+                again.firstOrNull { it.name == prefs.pcName && it.ip != prefs.pcIp }?.let {
+                    prefs.pcIp = it.ip; prefs.pcPort = it.port.toString()
+                    JarvisLog.add("🔄 IP do PC atualizado: ${it.ip}")
+                    s = withContext(Dispatchers.IO) { PcClient(prefs).status() }
+                }
+            }
+            if (s != null) misses = 0
             online = s != null
             uptime = s?.optInt("uptime_min") ?: 0
             delay(3000)
@@ -220,13 +231,14 @@ private fun PairPanel(prefs: JarvisPrefs, onPaired: () -> Unit) {
     var chosen by remember { mutableStateOf<FoundPc?>(null) }
     var pin by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var manualIp by remember { mutableStateOf(prefs.pcIp) }
 
     fun search() {
         searching = true; status = "Procurando computadores na rede…"; found = emptyList()
         scope.launch {
             val list = withContext(Dispatchers.IO) { try { PcClient(prefs).discover() } catch (_: Exception) { emptyList() } }
             found = list; searching = false
-            status = if (list.isEmpty()) "Nenhum PC encontrado. Confira se o Jarvis PC está aberto no computador e se os dois estão no mesmo Wi-Fi." else ""
+            status = if (list.isEmpty()) "Nenhum PC encontrado. No PC, clique no ícone do Jarvis e escolha \"Liberar no Firewall\". Confira se o celular está no mesmo Wi-Fi (sem dados móveis) ou conecte pelo IP abaixo." else ""
         }
     }
 
@@ -260,6 +272,22 @@ private fun PairPanel(prefs: JarvisPrefs, onPaired: () -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text("${pc.name}  ·  ${pc.ip}", color = if (sel) HudCyan else HudText, fontFamily = HudFont, fontSize = 13.sp)
                 }
+            }
+        }
+
+        HudPanel {
+            HudLabel("Ou conecte pelo IP")
+            Text(
+                "O IP aparece no menu do ícone do Jarvis no PC (ex: 192.168.0.10).",
+                color = HudText.copy(alpha = 0.7f), fontFamily = HudFont, fontSize = 12.sp,
+            )
+            HudField("IP do PC", manualIp) { manualIp = it.trim() }
+            HudButton("Usar este IP", Modifier.fillMaxWidth()) {
+                if (manualIp.count { it == '.' } == 3) {
+                    val pc = FoundPc(manualIp, manualIp, 8765)
+                    found = (found + pc).distinctBy { it.ip }
+                    chosen = pc
+                } else status = "Digite um IP válido, como 192.168.0.10"
             }
         }
 
