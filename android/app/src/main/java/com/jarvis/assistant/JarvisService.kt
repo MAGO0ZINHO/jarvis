@@ -266,6 +266,7 @@ class JarvisService : Service() {
         }
         val id = UUID.randomUUID().toString()
         if (onDone != null) synchronized(pendingDone) { pendingDone[id] = onDone }
+        JarvisVoice.apply(t, prefs)
         t.speak(text, TextToSpeech.QUEUE_ADD, null, id)
     }
 

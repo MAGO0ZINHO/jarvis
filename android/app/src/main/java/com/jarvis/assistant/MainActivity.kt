@@ -250,6 +250,7 @@ fun ConfigPage(prefs: JarvisPrefs) {
         HudButton("Salvar", Modifier.fillMaxWidth(), primary = true) {
             save(); toast(ctx, "Configurações salvas")
         }
+        VoicePanel(prefs)
         HudPanel {
             HudLabel("Sistema")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -16,4 +16,9 @@ class JarvisPrefs(context: Context) {
     var pcIp: String get() = get("pcIp"); set(v) = set("pcIp", v)
     var pcPort: String get() = get("pcPort", "8765"); set(v) = set("pcPort", v)
     var pcToken: String get() = get("pcToken"); set(v) = set("pcToken", v)
+
+    // Voz
+    var voiceName: String get() = get("voiceName"); set(v) = set("voiceName", v)
+    var pitch: Float get() = p.getFloat("pitch", 0.85f); set(v) = p.edit().putFloat("pitch", v).apply()
+    var rate: Float get() = p.getFloat("rate", 1.05f); set(v) = p.edit().putFloat("rate", v).apply()
 }
