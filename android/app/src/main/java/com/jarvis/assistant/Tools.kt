@@ -64,7 +64,7 @@ class Tools(
     private fun ligarPc(): String {
         if (pc.status() != null) return "O PC ja esta ligado."
         if (prefs.pcMac.isBlank()) return "O MAC do PC nao foi configurado no app."
-        WakeOnLan.send(prefs.pcMac, WakeOnLan.broadcastFor(prefs.pcIp))
+        WakeOnLan.send(prefs.pcMac, WakeOnLan.targets(ctx, prefs.pcIp))
         say("Ligando o computador, aguarde.")
         return if (pc.waitOnline(120)) "PC ligado e online."
         else "Pacote enviado, mas o PC nao respondeu em 2 minutos. Ele pode ainda estar iniciando, ou o servidor Jarvis nao abriu com o Windows."

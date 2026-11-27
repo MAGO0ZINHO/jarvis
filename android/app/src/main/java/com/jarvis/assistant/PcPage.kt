@@ -45,8 +45,8 @@ import org.json.JSONObject
 
 /** Ações do PC usadas pela tela, pelos atalhos rápidos e pelo cérebro local. */
 object PcActions {
-    fun wake(prefs: JarvisPrefs): String {
-        WakeOnLan.send(prefs.pcMac, WakeOnLan.broadcastFor(prefs.pcIp))
+    fun wake(prefs: JarvisPrefs, ctx: android.content.Context? = null): String {
+        WakeOnLan.send(prefs.pcMac, WakeOnLan.targets(ctx, prefs.pcIp))
         JarvisLog.add("📡 Wake-on-LAN enviado")
         return "Ligando o computador"
     }
@@ -81,6 +81,7 @@ fun PcPage(prefs: JarvisPrefs) {
     var uptime by remember { mutableStateOf(0) }
     var confirm by remember { mutableStateOf<PcButton?>(null) }
     var message by remember { mutableStateOf("") }
+    var wolResult by remember { mutableStateOf("") }
 
     fun toast(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
 
@@ -151,7 +152,7 @@ fun PcPage(prefs: JarvisPrefs) {
                 .clickable {
                     scope.launch {
                         val r = withContext(Dispatchers.IO) {
-                            try { PcActions.wake(prefs) } catch (e: Exception) { "Erro: ${e.message}" }
+                            try { PcActions.wake(prefs, ctx) } catch (e: Exception) { "Erro: ${e.message}" }
                         }
                         toast(r)
                     }
@@ -162,6 +163,36 @@ fun PcPage(prefs: JarvisPrefs) {
                 androidx.compose.foundation.Canvas(Modifier.size(26.dp)) { drawPower(center, size.minDimension * 0.85f, HudCyan) }
                 Spacer(Modifier.width(12.dp))
                 Text(if (online == true) "PC LIGADO" else "LIGAR PC", color = HudCyan, fontFamily = HudFont, fontSize = 18.sp, letterSpacing = 3.sp)
+            }
+        }
+
+        // Diagnóstico do Wake-on-LAN (com o PC ligado, confere se o sinal chega nele)
+        if (online == true) {
+            HudPanel {
+                HudLabel("Teste do ligar PC")
+                Text(
+                    "Com o PC ligado, toque para conferir se o sinal de ligar chega nele.",
+                    color = HudText.copy(alpha = 0.7f), fontFamily = HudFont, fontSize = 12.sp,
+                )
+                HudButton("Testar sinal de ligar", Modifier.fillMaxWidth()) {
+                    scope.launch {
+                        val msg = withContext(Dispatchers.IO) {
+                            try {
+                                PcActions.wake(prefs, ctx)
+                                Thread.sleep(1500)
+                                val age = PcClient(prefs).status()?.optDouble("wol_age", -1.0) ?: -1.0
+                                if (age in 0.0..5.0) {
+                                    "✅ O PC recebeu o sinal! Se ele não liga quando está desligado: no PC, clique no ícone do Jarvis → \"Preparar PC para ligar pelo celular\", reinicie, e ative Wake on LAN na BIOS."
+                                } else {
+                                    "❌ O sinal não chegou ao PC. O PC precisa estar no cabo de rede e no mesmo roteador do celular. Atualize o JarvisPC.exe e use \"Preparar PC para ligar pelo celular\"."
+                                }
+                            } catch (e: Exception) { "Erro: ${e.message}" }
+                        }
+                        wolResult = msg
+                        JarvisLog.add(msg)
+                    }
+                }
+                if (wolResult.isNotBlank()) Text(wolResult, color = HudText, fontFamily = HudFont, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
 

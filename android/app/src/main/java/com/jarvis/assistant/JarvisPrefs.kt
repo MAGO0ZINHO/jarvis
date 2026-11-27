@@ -11,6 +11,8 @@ class JarvisPrefs(context: Context) {
 
     var claudeKey: String get() = get("claudeKey"); set(v) = set("claudeKey", v)
     var picovoiceKey: String get() = get("picovoiceKey"); set(v) = set("picovoiceKey", v)
+    var groqKey: String get() = get("groqKey"); set(v) = set("groqKey", v)
+    var groqModel: String get() = get("groqModel", "llama-3.3-70b-versatile"); set(v) = set("groqModel", v)
     var model: String get() = get("model", "claude-haiku-5-5"); set(v) = set("model", v)
     var pcMac: String get() = get("pcMac"); set(v) = set("pcMac", v)
     var pcIp: String get() = get("pcIp"); set(v) = set("pcIp", v)

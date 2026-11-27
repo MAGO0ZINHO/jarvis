@@ -33,8 +33,9 @@ comando() {
 
 echo "===== 1. ABRIR O APP ====="
 adb shell am start -n $PKG/.MainActivity
-sleep 12
+sleep 20
 $UI texts
+$UI shot home
 adb shell dumpsys activity services $PKG | grep -E "isForeground" | head -2
 
 comando "que horas sao" 4
@@ -55,9 +56,20 @@ $UI type "$PIN"
 $UI tap "PAREAR"
 sleep 10
 $UI texts
+$UI shot pc
 
 comando "abre o bloco de notas no pc" 8
 comando "liga o pc" 8
+
+comando "o que e um buraco negro?" 6
+$UI shot resposta
+adb shell am start -n $PKG/.MainActivity > /dev/null
+$UI tap "Configurações"
+sleep 3
+$UI shot config
+$UI tap "Texto"
+sleep 2
+$UI shot texto
 
 echo "===== HISTORICO DO JARVIS ====="
 adb logcat -d -s Jarvis:I | tail -40

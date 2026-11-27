@@ -76,6 +76,7 @@ class JarvisService : Service() {
     private val pendingDone = HashMap<String, () -> Unit>()
 
     private var porcupine: PorcupineManager? = null
+    private var vosk: VoskWake? = null
     private var wakeListening = false
     private var recognizer: SpeechRecognizer? = null
     private var busy = false
@@ -149,11 +150,19 @@ class JarvisService : Service() {
         if (busy || wakeListening) return
         JarvisLog.set(JState.IDLE)
         try {
-            if (porcupine == null) {
-                if (prefs.picovoiceKey.isBlank()) {
-                    JarvisLog.wakeWordOn.value = false
+            if (prefs.picovoiceKey.isBlank()) {
+                // Sem chave: "Ei Jarvis" offline com o Vosk
+                val v = vosk ?: VoskWake(applicationContext) { main.post { openApp(); onWakeWord() } }.also { vosk = it }
+                if (!v.ready) {
+                    v.load { main.post { startWakeWord() } }
                     return
                 }
+                v.start()
+                wakeListening = v.listening
+                JarvisLog.wakeWordOn.value = v.listening
+                return
+            }
+            if (porcupine == null) {
                 val assetFiles = assets.list("")?.toList() ?: emptyList()
                 val builder = PorcupineManager.Builder()
                     .setAccessKey(prefs.picovoiceKey.trim())
@@ -202,6 +211,7 @@ class JarvisService : Service() {
     private fun pauseWakeWord() {
         if (!wakeListening) return
         try { porcupine?.stop() } catch (_: Exception) {}
+        vosk?.stop()
         wakeListening = false
     }
 
@@ -300,6 +310,7 @@ class JarvisService : Service() {
         JarvisLog.running.value = false
         JarvisLog.set(JState.OFF)
         try { porcupine?.stop(); porcupine?.delete() } catch (_: Exception) {}
+        vosk?.release()
         destroyRecognizer()
         tts?.shutdown()
         worker.shutdownNow()

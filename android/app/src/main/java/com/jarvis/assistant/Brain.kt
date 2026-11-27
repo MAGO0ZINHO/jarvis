@@ -12,6 +12,8 @@ import java.util.Locale
 /** O "cerebro": manda o pedido para o Claude, executa as ferramentas e devolve a resposta falada. */
 class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private val local: LocalBrain) {
 
+    private val groq = GroqBrain(prefs, tools)
+
     // Guarda as ultimas falas (so texto) para o Jarvis entender continuacoes
     private val history = mutableListOf<JSONObject>()
 
@@ -29,8 +31,24 @@ class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private va
     }
 
     fun ask(userText: String): String {
-        // Sem chave do Claude: usa o cérebro local gratuito
-        if (prefs.claudeKey.isBlank()) return local.ask(userText)
+        val hasAi = prefs.claudeKey.isNotBlank() || prefs.groqKey.isNotBlank()
+        // 1) Comandos conhecidos (ligar PC, abrir app...) rodam na hora, mesmo sem internet
+        if (!(hasAi && local.looksLikeQuestion(userText))) {
+            local.tryAsk(userText)?.let { return it }
+        }
+        // 2) Perguntas e pedidos livres vão para a IA
+        return when {
+            prefs.claudeKey.isNotBlank() -> askClaude(userText)
+            prefs.groqKey.isNotBlank() -> try {
+                groq.ask(userText)
+            } catch (e: java.net.UnknownHostException) {
+                "Estou sem internet para responder perguntas agora, senhor. Os comandos do PC e do celular continuam funcionando."
+            }
+            else -> local.ask(userText)
+        }
+    }
+
+    private fun askClaude(userText: String): String {
 
         val messages = JSONArray()
         history.takeLast(10).forEach { messages.put(it) }

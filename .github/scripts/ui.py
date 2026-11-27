@@ -59,5 +59,9 @@ if __name__ == "__main__":
         tap(sys.argv[2])
     elif cmd == "type":
         type_text(sys.argv[2])
+    elif cmd == "shot":
+        import base64
+        png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout
+        print(f"SHOT {sys.argv[2]} " + base64.b64encode(png).decode())
     elif cmd == "size":
         print("TAMANHO DA TELA:", screen())

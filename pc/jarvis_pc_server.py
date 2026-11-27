@@ -156,6 +156,65 @@ def discovery_loop():
             time.sleep(1)
 
 
+WOL = {"last": 0.0}
+
+
+def wol_listener(port: int):
+    """Escuta o "pacote mágico" enquanto o PC está ligado, para o app testar se o sinal chega."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(("", port))
+    except OSError:
+        return
+    while True:
+        try:
+            data, _ = s.recvfrom(2048)
+            if len(data) >= 102 and data[:6] == b"\xff" * 6:
+                WOL["last"] = time.time()
+        except Exception:
+            time.sleep(1)
+
+
+PREPARE_PS1 = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+# Firewall
+netsh advfirewall firewall delete rule name="Jarvis PC (TCP)" | Out-Null
+netsh advfirewall firewall delete rule name="Jarvis PC (UDP)" | Out-Null
+netsh advfirewall firewall delete rule name="Jarvis PC (WOL)" | Out-Null
+netsh advfirewall firewall add rule name="Jarvis PC (TCP)" dir=in action=allow protocol=TCP localport=__PORT__ profile=any | Out-Null
+netsh advfirewall firewall add rule name="Jarvis PC (UDP)" dir=in action=allow protocol=UDP localport=8766 profile=any | Out-Null
+netsh advfirewall firewall add rule name="Jarvis PC (WOL)" dir=in action=allow protocol=UDP localport=7,9 profile=any | Out-Null
+# Placas de rede: permitir acordar o PC com o pacote mágico
+foreach ($n in Get-NetAdapter -Physical) {
+  Set-NetAdapterPowerManagement -Name $n.Name -WakeOnMagicPacket Enabled -NoRestart
+  Set-NetAdapterAdvancedProperty -Name $n.Name -RegistryKeyword '*WakeOnMagicPacket' -RegistryValue 1 -NoRestart
+  Set-NetAdapterAdvancedProperty -Name $n.Name -RegistryKeyword 'S5WakeOnLan' -RegistryValue 1 -NoRestart
+  Set-NetAdapterAdvancedProperty -Name $n.Name -RegistryKeyword 'WakeOnLink' -RegistryValue 0 -NoRestart
+  foreach ($k in '*EEE','EEELinkAdvertisement','EnableGreenEthernet','GigaLite','PowerSavingMode','AutoPowerSaveModeEnabled','*SelectiveSuspend') {
+    Set-NetAdapterAdvancedProperty -Name $n.Name -RegistryKeyword $k -RegistryValue 0 -NoRestart
+  }
+  powercfg /deviceenablewake "$($n.InterfaceDescription)"
+}
+# Desligar a Inicialização Rápida (ela impede o Wake-on-LAN com o PC desligado)
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v HiberbootEnabled /t REG_DWORD /d 0 /f | Out-Null
+"""
+
+
+def prepare_pc():
+    """Firewall + placa de rede + Inicialização Rápida, numa única permissão de administrador."""
+    if not IS_WIN:
+        return
+    path = os.path.join(os.environ.get("TEMP", BASE), "jarvis_preparar_pc.ps1")
+    with open(path, "w", encoding="utf-8-sig") as f:
+        f.write(PREPARE_PS1.replace("__PORT__", str(PORT)))
+    ctypes.windll.shell32.ShellExecuteW(
+        None, "runas", "powershell.exe",
+        f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{path}"', None, 0,
+    )
+    notify("Preparando o PC: firewall e placa de rede configurados para ligar pelo celular.")
+
+
 # ---------------------------------------------------------------- ações
 
 def norm(s: str) -> str:
@@ -297,6 +356,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/status":
             return self._send(200, {
                 "ok": True, "name": socket.gethostname(), "uptime_min": uptime_minutes(), "macs": get_macs(),
+                "wol_age": round(time.time() - WOL["last"], 1) if WOL["last"] else -1,
             })
         self._send(404, {"ok": False, "erro": "rota não encontrada"})
 
@@ -412,6 +472,7 @@ def run_tray() -> bool:
         pystray.MenuItem(lambda i: f"PIN de pareamento: {CFG['pin']}", None, enabled=False),
         pystray.MenuItem(lambda i: f"{socket.gethostname()}  ·  {local_ip()}:{PORT}", None, enabled=False),
         pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Preparar PC para ligar pelo celular", lambda i, it: prepare_pc()),
         pystray.MenuItem("Liberar no Firewall (se o celular não achar o PC)", lambda i, it: allow_firewall()),
         pystray.MenuItem("Gerar novo PIN (desconecta celulares)", new_pin),
         pystray.MenuItem("Iniciar com o Windows", lambda i, it: set_autostart(not autostart_enabled()),
@@ -443,17 +504,19 @@ def main():
         CFG["autostart_set"] = True
         save_config(CFG)
 
-    if IS_WIN and not CFG.get("firewall_set"):
+    if IS_WIN and not CFG.get("prepared_v2"):
         try:
-            allow_firewall()
+            prepare_pc()
         except Exception:
             pass
-        CFG["firewall_set"] = True
+        CFG["prepared_v2"] = True
         save_config(CFG)
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=discovery_loop, daemon=True).start()
+    threading.Thread(target=wol_listener, args=(9,), daemon=True).start()
+    threading.Thread(target=wol_listener, args=(7,), daemon=True).start()
 
     print("=== Jarvis PC ===")
     print(f"Computador : {socket.gethostname()}")

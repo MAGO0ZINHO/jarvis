@@ -5,3 +5,4 @@ local.properties
 __pycache__/
 jarvis_config.json
 *.iml
+android/app/src/main/assets/model-pt/

@@ -20,9 +20,14 @@ class LocalBrain(private val ctx: Context, private val tools: Tools) {
 
     private val audio = ctx.getSystemService(AudioManager::class.java)
 
-    fun ask(raw: String): String {
-        var text = norm(raw)
-            .replace(Regex("^(ei|ok|e ai|oi)?\\s*jarvis[,!. ]*"), "")
+    /** Resposta local, ou um aviso se não entendeu. */
+    fun ask(raw: String): String = tryAsk(raw)
+        ?: "Desculpe, ainda não sei responder isso sem a IA. Coloque a chave grátis da Groq nas Configurações para eu responder qualquer pergunta."
+
+    /** Tenta entender como comando. Retorna null se não for um comando conhecido. */
+    fun tryAsk(raw: String): String? {
+        val text = norm(raw)
+            .replace(Regex("^(ei|ok|e ai|oi)?\\s*(jarvis|jarbas)[,!. ]*"), "")
             .replace(Regex("\\be meia\\b"), ":30")
             .replace(Regex("\\be quinze\\b"), ":15")
             .replace(Regex("\\bmeio dia\\b"), "12")
@@ -38,9 +43,14 @@ class LocalBrain(private val ctx: Context, private val tools: Tools) {
             if (r.second) pcContext = true
             replies.add(r.first)
         }
-        return if (replies.isEmpty()) {
-            "Desculpe, ainda não sei fazer isso. Diga ajuda para ouvir o que eu sei fazer."
-        } else replies.joinToString(" ")
+        return if (replies.isEmpty()) null else replies.joinToString(" ")
+    }
+
+    /** Perguntas abertas ("o que é", "como", "por que"...) vão direto para a IA quando ela está configurada. */
+    fun looksLikeQuestion(raw: String): Boolean {
+        val t = norm(raw).replace(Regex("^(ei|ok|oi)?\\s*(jarvis|jarbas)[,!. ]*"), "")
+        return Regex("^(o que|oque|quem|como|quando|por que|porque|pq|qual|quais|quanto|quantos|quantas|onde|me explica|explica|explique|me conta|conta|me fala|fala sobre|sabe|voce sabe|traduz|traduza|calcula|calcule|escreve|escreva|me ajuda|me de|me da|resume|resuma|crie|cria|faz uma|faca)\\b").containsMatchIn(t) ||
+            t.endsWith("?")
     }
 
     private fun handle(t: String, pcCtx: Boolean): Pair<String, Boolean>? {

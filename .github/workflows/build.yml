@@ -19,6 +19,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Baixar modelo de voz offline (Vosk, portugues)
+        run: |
+          curl -sSL -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          unzip -q model.zip
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/model-pt
+          mv vosk-model-small-pt-0.3 android/app/src/main/assets/model-pt
+          date +%s > android/app/src/main/assets/model-pt/uuid
+          ls android/app/src/main/assets/model-pt
+          echo "Palavras de ativacao no vocabulario:"
+          (grep -E -i "^(jarvis|jarbas|javis|jarvas|ei) " android/app/src/main/assets/model-pt/graph/words.txt || echo "(words.txt sem essas palavras ou ausente)")
       - name: Compilar APK
         working-directory: android
         run: gradle assembleDebug --no-daemon
@@ -46,9 +57,10 @@ jobs:
       - name: Rodar o app no emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           disable-animations: true
           script: bash .github/scripts/smoke.sh
 

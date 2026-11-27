@@ -1,6 +1,9 @@
 package com.jarvis.assistant
 
+import android.content.Context
+import android.net.ConnectivityManager
 import java.net.DatagramPacket
+import java.net.Inet4Address
 import java.net.DatagramSocket
 import java.net.InetAddress
 
@@ -31,6 +34,26 @@ object WakeOnLan {
             }
         }
     }
+
+    /** Endereços de broadcast da rede Wi-Fi em que o CELULAR está (calculados pela máscara real). */
+    fun phoneBroadcasts(ctx: Context): List<String> = try {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val lp = cm.getLinkProperties(cm.activeNetwork)
+        lp?.linkAddresses.orEmpty().mapNotNull { la ->
+            val a = la.address as? Inet4Address ?: return@mapNotNull null
+            val ip = a.address.fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xFF) }
+            val mask = if (la.prefixLength == 0) 0L else (0xFFFFFFFFL shl (32 - la.prefixLength)) and 0xFFFFFFFFL
+            val bc = (ip and mask) or (mask.inv() and 0xFFFFFFFFL)
+            "${(bc shr 24) and 0xFF}.${(bc shr 16) and 0xFF}.${(bc shr 8) and 0xFF}.${bc and 0xFF}"
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Todos os destinos possíveis: broadcast geral, da rede do celular, da rede do PC e o IP do PC. */
+    fun targets(ctx: Context?, pcIp: String): List<String> =
+        (broadcastFor(pcIp) + (ctx?.let { phoneBroadcasts(it) } ?: emptyList()) +
+            listOfNotNull(pcIp.trim().takeIf { it.count { c -> c == '.' } == 3 })).distinct()
 
     /** Broadcast geral + broadcast da sub-rede (assume rede /24, padrao em casa). */
     fun broadcastFor(pcIp: String): List<String> {

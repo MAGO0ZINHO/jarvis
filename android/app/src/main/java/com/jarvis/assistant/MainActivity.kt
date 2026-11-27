@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +53,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val prefs = JarvisPrefs(this)
         setContent {
@@ -101,7 +104,8 @@ fun JarvisApp(prefs: JarvisPrefs) {
     }
 
     HudBackground {
-        Column(Modifier.fillMaxSize()) {
+        // safeDrawingPadding: nada fica embaixo da barra de status, do entalhe ou da barra de gestos
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             HudTopBar()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (page) {
@@ -129,7 +133,7 @@ private fun wakePc(ctx: Context, prefs: JarvisPrefs) {
     toast(ctx, "Ligando o PC…")
     Thread {
         try {
-            WakeOnLan.send(prefs.pcMac, WakeOnLan.broadcastFor(prefs.pcIp))
+            WakeOnLan.send(prefs.pcMac, WakeOnLan.targets(ctx, prefs.pcIp))
             JarvisLog.add("📡 Pacote Wake-on-LAN enviado")
         } catch (e: Exception) {
             JarvisLog.add("Erro Wake-on-LAN: ${e.message}")
@@ -231,6 +235,7 @@ fun TextPage(onSend: (String) -> Unit) {
 fun ConfigPage(prefs: JarvisPrefs) {
     val ctx = LocalContext.current
     var claude by remember { mutableStateOf(prefs.claudeKey) }
+    var groq by remember { mutableStateOf(prefs.groqKey) }
     var pico by remember { mutableStateOf(prefs.picovoiceKey) }
     var model by remember { mutableStateOf(prefs.model) }
     var mac by remember { mutableStateOf(prefs.pcMac) }
@@ -239,7 +244,7 @@ fun ConfigPage(prefs: JarvisPrefs) {
     var token by remember { mutableStateOf(prefs.pcToken) }
 
     fun save() {
-        prefs.claudeKey = claude.trim(); prefs.picovoiceKey = pico.trim(); prefs.model = model.trim()
+        prefs.claudeKey = claude.trim(); prefs.groqKey = groq.trim(); prefs.picovoiceKey = pico.trim(); prefs.model = model.trim()
         prefs.pcMac = mac.trim(); prefs.pcIp = ip.trim(); prefs.pcPort = port.trim(); prefs.pcToken = token.trim()
     }
 
@@ -248,14 +253,25 @@ fun ConfigPage(prefs: JarvisPrefs) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         HudPanel {
-            HudLabel("Chaves")
+            HudLabel("Inteligência (responder perguntas)")
             Text(
-                "A chave do Claude é opcional. Em branco, o Jarvis usa o modo gratuito offline.",
-                color = HudText.copy(alpha = 0.6f), fontFamily = HudFont, fontSize = 11.sp,
+                "Grátis: crie uma conta em console.groq.com, vá em API Keys, crie uma chave e cole aqui. Sem cartão.",
+                color = HudText.copy(alpha = 0.7f), fontFamily = HudFont, fontSize = 11.sp, lineHeight = 16.sp,
             )
-            HudField("API Claude (opcional)", claude, secret = true) { claude = it }
-            HudField("Picovoice (console.picovoice.ai)", pico, secret = true) { pico = it }
-            HudField("Modelo", model) { model = it }
+            HudField("Chave Groq (grátis)", groq, secret = true) { groq = it }
+            HudButton("Abrir console.groq.com", Modifier.fillMaxWidth()) {
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        HudPanel {
+            HudLabel("Opcional")
+            Text(
+                "\"Ei Jarvis\" já funciona sem chave (modo offline). A Picovoice é opcional e mais precisa. O Claude é uma IA paga opcional.",
+                color = HudText.copy(alpha = 0.6f), fontFamily = HudFont, fontSize = 11.sp, lineHeight = 16.sp,
+            )
+            HudField("Picovoice (opcional)", pico, secret = true) { pico = it }
+            HudField("API Claude (opcional, paga)", claude, secret = true) { claude = it }
+            HudField("Modelo do Claude", model) { model = it }
         }
         HudPanel {
             HudLabel("Computador (avançado)")

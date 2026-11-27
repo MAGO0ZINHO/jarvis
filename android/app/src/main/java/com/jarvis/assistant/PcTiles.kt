@@ -15,7 +15,7 @@ class WakePcTile : TileService() {
     override fun onClick() {
         val prefs = JarvisPrefs(this)
         Thread {
-            val r = try { PcActions.wake(prefs) } catch (e: Exception) { "Erro: ${e.message}" }
+            val r = try { PcActions.wake(prefs, this) } catch (e: Exception) { "Erro: ${e.message}" }
             Handler(Looper.getMainLooper()).post { Toast.makeText(this, r, Toast.LENGTH_SHORT).show() }
         }.start()
     }

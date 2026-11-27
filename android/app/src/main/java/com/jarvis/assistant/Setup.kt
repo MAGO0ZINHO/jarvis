@@ -69,7 +69,7 @@ private fun buildItems(ctx: Context, prefs: JarvisPrefs, onGo: (Page) -> Unit): 
         SetupItem("Rodar em segundo plano (bateria)", pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
             open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
         },
-        SetupItem("Ativar \"Ei Jarvis\" (chave grátis)", prefs.picovoiceKey.isNotBlank()) { onGo(Page.CONFIG) },
+        SetupItem("Responder perguntas (chave grátis Groq)", prefs.groqKey.isNotBlank() || prefs.claudeKey.isNotBlank()) { onGo(Page.CONFIG) },
         SetupItem("Conectar ao PC", prefs.pcToken.isNotBlank()) { onGo(Page.PC) },
     )
 }
