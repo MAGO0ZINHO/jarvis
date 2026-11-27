@@ -36,9 +36,11 @@ def type_text(t: str):
 def tap(label: str) -> bool:
     for _ in range(12):
         x = dump()
-        for m in re.finditer(r"<node [^>]*>", x):
-            n = m.group(0)
-            if f'text="{label}"' in n or f'content-desc="{label}"' in n:
+        nodes = [m.group(0) for m in re.finditer(r"<node [^>]*>", x)]
+        # prefere o botão com descrição (ícones da barra) e depois o texto
+        nodes = [n for n in nodes if f'content-desc="{label}"' in n] + [n for n in nodes if f'text="{label}"' in n]
+        for n in nodes:
+            if True:
                 b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
                 x1, y1, x2, y2 = map(int, b.groups())
                 subprocess.run(["adb", "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)])

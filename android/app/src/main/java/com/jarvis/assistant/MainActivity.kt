@@ -171,7 +171,7 @@ fun HomePage(prefs: JarvisPrefs, onOrb: () -> Unit, onGo: (Page) -> Unit) {
         val user = JarvisLog.lastUser.value
         val reply = JarvisLog.lastReply.value
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 180.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp, max = 140.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (user.isNotBlank()) {

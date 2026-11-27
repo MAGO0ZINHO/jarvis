@@ -6,7 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -78,7 +78,11 @@ fun JarvisOrb(state: JState, level: Float, modifier: Modifier = Modifier, onTap:
     }
     val energy by animateFloatAsState(target, tween(300), label = "energia")
 
-    Box(modifier.pointerInput(Unit) { detectTapGestures { onTap() } }, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.pointerInput(Unit) { detectTapGestures { onTap() } }, contentAlignment = Alignment.Center) {
+        // O relógio acompanha o tamanho da esfera, para nunca encostar no anel
+        val d = minOf(maxWidth.value, maxHeight.value)
+        val clockSize = (d * 0.105f).coerceIn(14f, 44f).sp
+        val dateSize = (d * 0.03f).coerceIn(7f, 12f).sp
         Canvas(Modifier.fillMaxSize()) {
             val b = boot.value
             val r0 = size.minDimension * 0.47f * b
@@ -93,8 +97,8 @@ fun JarvisOrb(state: JState, level: Float, modifier: Modifier = Modifier, onTap:
                 }
                 JState.THINKING -> Text("· · ·", color = Ice, fontFamily = HudFont, fontSize = 30.sp)
                 else -> {
-                    Text(clock, color = Ice, fontFamily = HudFont, fontSize = 40.sp, letterSpacing = 2.sp)
-                    Text(date, color = HudCyan, fontFamily = HudFont, fontSize = 11.sp, letterSpacing = 3.sp)
+                    Text(clock, color = Ice, fontFamily = HudFont, fontSize = clockSize)
+                    Text(date, color = HudCyan, fontFamily = HudFont, fontSize = dateSize, letterSpacing = 2.sp)
                 }
             }
         }
