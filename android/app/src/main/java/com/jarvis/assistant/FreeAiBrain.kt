@@ -14,7 +14,7 @@ import java.util.Locale
  * IA gratuita SEM CHAVE (Pollinations.ai): responde qualquer pergunta, sem cadastro.
  * Tenta mais de um endereço, porque serviços gratuitos às vezes mudam ou ficam lentos.
  */
-class FreeAiBrain {
+class FreeAiBrain(private val say: (String) -> Unit) {
 
     private val history = mutableListOf<JSONObject>()
 
@@ -32,32 +32,44 @@ class FreeAiBrain {
         history.takeLast(8).forEach { messages.put(it) }
         messages.put(JSONObject().put("role", "user").put("content", question))
 
-        var lastError: Exception? = null
-        val attempts = listOf<() -> String>(
-            { chat("https://text.pollinations.ai/openai", messages) },
-            { simple("https://text.pollinations.ai/", question) },
-            { chat("https://gen.pollinations.ai/v1/chat/completions", messages) },
-            { simple("https://gen.pollinations.ai/text/", question) },
-        )
-        for (attempt in attempts) {
+        // Sem chave, o serviço aceita 1 resposta a cada ~45s por internet: se bater no limite, espera e tenta de novo.
+        val models = listOf("openai", "mistral", "openai")
+        var lastError: Exception = IOException("sem resposta")
+        var warned = false
+        for (model in models) {
             try {
-                val answer = clean(attempt())
-                if (answer.isNotBlank()) {
+                val answer = clean(chat("https://text.pollinations.ai/openai", messages, model))
+                if (answer.isNotBlank() && !refused(answer)) {
                     history.add(JSONObject().put("role", "user").put("content", question))
                     history.add(JSONObject().put("role", "assistant").put("content", answer))
                     while (history.size > 8) history.removeAt(0)
                     return answer
                 }
+                lastError = IOException("resposta bloqueada pelo filtro")
+                waitLimit(46, warned).also { warned = true }
+            } catch (e: FreeLimit) {
+                lastError = e
+                waitLimit(e.seconds, warned).also { warned = true }
             } catch (e: Exception) {
                 lastError = e
             }
         }
-        throw lastError ?: IOException("sem resposta")
+        throw lastError
     }
 
+    class FreeLimit(val seconds: Int) : IOException("limite grátis")
+
+    private fun waitLimit(seconds: Int, warned: Boolean) {
+        if (!warned) say("Um instante, senhor, estou pensando.")
+        Thread.sleep((seconds.coerceIn(1, 50) + 1) * 1000L)
+    }
+
+    private fun refused(a: String) =
+        a.length < 90 && Regex("(?i)(i'?m sorry|cannot assist|can't help|não posso ajudar com isso)").containsMatchIn(a)
+
     /** Formato de chat (compatível com OpenAI). */
-    private fun chat(url: String, messages: JSONArray): String {
-        val body = JSONObject().put("model", "openai").put("messages", messages).put("private", true)
+    private fun chat(url: String, messages: JSONArray, model: String): String {
+        val body = JSONObject().put("model", model).put("messages", messages).put("private", true)
         val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.connectTimeout = 10_000
@@ -82,6 +94,10 @@ class FreeAiBrain {
     private fun read(c: HttpURLConnection): String {
         val code = c.responseCode
         val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        if (code == 402 || code == 429) {
+            val secs = Regex("(?i)(?:after|wait)\\s+(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 45
+            throw FreeLimit(secs)
+        }
         if (code !in 200..299) throw IOException("IA grátis respondeu $code")
         return text
     }

@@ -87,7 +87,7 @@ class JarvisService : Service() {
         super.onCreate()
         prefs = JarvisPrefs(this)
         val tools = Tools(this, prefs) { speak(it) }
-        brain = Brain(prefs, tools, LocalBrain(this, tools))
+        brain = Brain(prefs, tools, LocalBrain(this, tools)) { speak(it) }
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale("pt", "BR")

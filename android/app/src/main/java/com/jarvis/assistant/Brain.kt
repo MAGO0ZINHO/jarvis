@@ -10,10 +10,15 @@ import java.util.Date
 import java.util.Locale
 
 /** O "cerebro": manda o pedido para o Claude, executa as ferramentas e devolve a resposta falada. */
-class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private val local: LocalBrain) {
+class Brain(
+    private val prefs: JarvisPrefs,
+    private val tools: Tools,
+    private val local: LocalBrain,
+    say: (String) -> Unit = {},
+) {
 
     private val groq = GroqBrain(prefs, tools)
-    private val free = FreeAiBrain()
+    private val free = FreeAiBrain(say)
 
     // Guarda as ultimas falas (so texto) para o Jarvis entender continuacoes
     private val history = mutableListOf<JSONObject>()
@@ -46,7 +51,7 @@ class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private va
         } catch (e: java.net.UnknownHostException) {
             local.tryAsk(userText) ?: "Estou sem internet para responder perguntas agora, senhor. Os comandos do PC e do celular continuam funcionando."
         } catch (e: Exception) {
-            local.tryAsk(userText) ?: "A inteligência gratuita não respondeu agora, senhor. Tente de novo em alguns segundos."
+            local.tryAsk(userText) ?: "A inteligência gratuita está ocupada agora, senhor. Tente de novo em um minuto, ou coloque a chave grátis da Groq nas Configurações para respostas sem espera."
         }
     }
 
