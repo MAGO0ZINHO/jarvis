@@ -16,6 +16,23 @@ def texts():
     print("TELA:", " | ".join(i for i in items if i.strip()))
 
 
+def screen():
+    out = subprocess.run(["adb", "shell", "wm", "size"], capture_output=True, text=True).stdout
+    m = re.search(r"(\d+)x(\d+)", out)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+
+
+def scroll():
+    w, h = screen()
+    subprocess.run(["adb", "shell", "input", "swipe", str(w // 2), str(int(h * 0.7)), str(w // 2), str(int(h * 0.35)), "400"])
+
+
+def type_text(t: str):
+    subprocess.run(["adb", "shell", "input", "text", t.replace(" ", "%s")])
+    time.sleep(0.5)
+    subprocess.run(["adb", "shell", "input", "keyevent", "111"])  # fecha o teclado
+
+
 def tap(label: str) -> bool:
     for _ in range(12):
         x = dump()
@@ -28,8 +45,7 @@ def tap(label: str) -> bool:
                 print("TOQUEI:", label)
                 time.sleep(1.5)
                 return True
-        # rola a tela para baixo e tenta de novo
-        subprocess.run(["adb", "shell", "input", "swipe", "540", "1500", "540", "700", "300"])
+        scroll()
         time.sleep(1)
     print("NAO ACHEI:", label)
     return False
@@ -40,5 +56,8 @@ if __name__ == "__main__":
     if cmd == "texts":
         texts()
     elif cmd == "tap":
-        ok = tap(sys.argv[2])
-        sys.exit(0 if ok else 0)
+        tap(sys.argv[2])
+    elif cmd == "type":
+        type_text(sys.argv[2])
+    elif cmd == "size":
+        print("TAMANHO DA TELA:", screen())
