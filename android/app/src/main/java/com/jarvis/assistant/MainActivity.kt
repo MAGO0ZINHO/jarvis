@@ -50,6 +50,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +83,10 @@ private fun micGranted(ctx: Context) =
 fun JarvisApp(prefs: JarvisPrefs) {
     val ctx = LocalContext.current
     var page by remember { mutableStateOf(Page.HOME) }
+    var missing by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) { missing = missingSetupCount(ctx, prefs); delay(2000) }
+    }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res[Manifest.permission.RECORD_AUDIO] == true && !JarvisLog.running.value) {
@@ -106,7 +114,7 @@ fun JarvisApp(prefs: JarvisPrefs) {
     HudBackground {
         // safeDrawingPadding: nada fica embaixo da barra de status, do entalhe ou da barra de gestos
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            HudTopBar()
+            HudTopBar(missing) { page = Page.SETUP }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (page) {
                     Page.HOME -> HomePage(prefs, activate) { page = it }
@@ -116,6 +124,7 @@ fun JarvisApp(prefs: JarvisPrefs) {
                         page = Page.HOME
                     }
                     Page.PC -> PcPage(prefs)
+                    Page.SETUP -> SetupPage(prefs) { page = it }
                     Page.CONFIG -> ConfigPage(prefs)
                 }
             }
@@ -152,37 +161,35 @@ private fun statusText(s: JState) = when (s) {
 @Composable
 fun HomePage(prefs: JarvisPrefs, onOrb: () -> Unit, onGo: (Page) -> Unit) {
     val state = JarvisLog.state.value
+    val reply = JarvisLog.lastReply.value
+    // A resposta aparece discreta embaixo e some sozinha depois de alguns segundos
+    var showReply by remember { mutableStateOf(false) }
+    LaunchedEffect(reply) {
+        if (reply.isNotBlank()) { showReply = true; delay(9000); showReply = false }
+    }
+    val replyAlpha by animateFloatAsState(if (showReply) 0.75f else 0f, tween(800), label = "resposta")
+
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SetupChecklist(prefs, onGo)
         HudInfoRow(prefs, top = true)
-        // A esfera ocupa o espaço que sobrar, então o texto nunca sai da tela
         JarvisOrb(
             state, JarvisLog.level.value,
             Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = "Esfera do Jarvis" },
             onTap = onOrb,
         )
         HudInfoRow(prefs, top = false)
+        Spacer(Modifier.height(10.dp))
+        Text(statusText(state), color = HudCyan.copy(alpha = 0.8f), fontFamily = HudFont, fontSize = 12.sp, letterSpacing = 3.sp)
+        Text(
+            reply,
+            color = HudText.copy(alpha = replyAlpha),
+            fontFamily = HudFont, fontSize = 11.sp, lineHeight = 15.sp,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().height(36.dp).padding(top = 4.dp).clickable { onGo(Page.LOG) },
+        )
         Spacer(Modifier.height(6.dp))
-        Text(statusText(state), color = HudCyan, fontFamily = HudFont, fontSize = 14.sp, letterSpacing = 3.sp)
-        Spacer(Modifier.height(8.dp))
-        val user = JarvisLog.lastUser.value
-        val reply = JarvisLog.lastReply.value
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp, max = 140.dp).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (user.isNotBlank()) {
-                Text("“$user”", color = HudCyan.copy(alpha = 0.55f), fontFamily = HudFont, fontSize = 13.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-            }
-            if (reply.isNotBlank()) {
-                Text(reply, color = HudText, fontFamily = HudFont, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }
 

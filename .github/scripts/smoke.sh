@@ -74,6 +74,9 @@ $UI shot config
 $UI tap "Texto"
 sleep 2
 $UI shot texto
+$UI tap "Configurar"
+sleep 3
+$UI shot setup
 
 echo "===== HISTORICO DO JARVIS ====="
 adb logcat -d -s Jarvis:I | tail -40

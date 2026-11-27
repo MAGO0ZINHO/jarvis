@@ -57,7 +57,7 @@ val HudDeep = Color(0xFF020B0D)
 val HudPanelBg = Color(0xFF051A1E)
 val HudFont = FontFamily.Monospace
 
-enum class Page { HOME, LOG, PC, TEXT, CONFIG }
+enum class Page { HOME, LOG, PC, TEXT, CONFIG, SETUP }
 
 /** Fundo escuro com a faixa de luz ciano vertical no meio. */
 @Composable
@@ -75,9 +75,25 @@ fun HudBackground(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-fun HudTopBar() {
+fun HudTopBar(missing: Int = 0, onSetup: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("J.A.R.V.I.S", color = HudCyan, fontFamily = HudFont, fontSize = 15.sp, letterSpacing = 5.sp)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Text("J.A.R.V.I.S", color = HudCyan, fontFamily = HudFont, fontSize = 15.sp, letterSpacing = 5.sp)
+            // Aviso discreto: toque para abrir a aba de configuração
+            Box(
+                Modifier.align(Alignment.CenterEnd).clip(CutCornerShape(4.dp))
+                    .border(1.dp, if (missing > 0) Color(0xFFE5A54B) else HudCyan.copy(alpha = 0.35f), CutCornerShape(4.dp))
+                    .clickable(onClick = onSetup)
+                    .semantics { contentDescription = "Configurar" }
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    if (missing > 0) "! $missing" else "✓",
+                    color = if (missing > 0) Color(0xFFE5A54B) else HudCyan.copy(alpha = 0.6f),
+                    fontFamily = HudFont, fontSize = 12.sp,
+                )
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Box(
             Modifier.fillMaxWidth().height(1.dp)

@@ -7,6 +7,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -29,26 +35,34 @@ import kotlinx.coroutines.delay
 
 private data class SetupItem(val label: String, val ok: Boolean, val fix: () -> Unit)
 
-/** Mostra o que falta configurar para o Jarvis funcionar 100%, com botão para corrigir. */
+/** Quantos itens ainda faltam configurar (aparece no aviso da barra de cima). */
+fun missingSetupCount(ctx: Context, prefs: JarvisPrefs): Int = buildItems(ctx, prefs) {}.count { !it.ok }
+
+/** Aba "Configurar": o que falta para o Jarvis funcionar 100%, com botão para corrigir. */
 @Composable
-fun SetupChecklist(prefs: JarvisPrefs, onGo: (Page) -> Unit) {
+fun SetupPage(prefs: JarvisPrefs, onGo: (Page) -> Unit) {
     val ctx = LocalContext.current
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(2000); tick++ } }
-
     val items = remember(tick) { buildItems(ctx, prefs, onGo) }
-    if (items.all { it.ok }) return
 
-    HudPanel(Modifier.padding(top = 10.dp)) {
-        HudLabel("Falta configurar")
-        items.filter { !it.ok }.forEach { item ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("✗", color = Color(0xFFE5534B), fontFamily = HudFont, fontSize = 13.sp)
-                Spacer(Modifier.width(8.dp))
-                Text(item.label, color = HudText, fontFamily = HudFont, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                HudButton("Corrigir") { item.fix() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        HudPanel {
+            HudLabel(if (items.all { it.ok }) "Tudo pronto" else "Falta configurar")
+            items.forEach { item ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (item.ok) "✓" else "✗",
+                        color = if (item.ok) Color(0xFF3DDC84) else Color(0xFFE5534B),
+                        fontFamily = HudFont, fontSize = 14.sp,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(item.label, color = HudText, fontFamily = HudFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    if (!item.ok) HudButton("Corrigir") { item.fix() }
+                }
             }
         }
+        HudButton("Voltar ao início", Modifier.fillMaxWidth()) { onGo(Page.HOME) }
     }
 }
 
