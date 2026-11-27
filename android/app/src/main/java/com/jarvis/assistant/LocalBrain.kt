@@ -22,7 +22,7 @@ class LocalBrain(private val ctx: Context, private val tools: Tools) {
 
     /** Resposta local, ou um aviso se não entendeu. */
     fun ask(raw: String): String = tryAsk(raw)
-        ?: "Desculpe, ainda não sei responder isso sem a IA. Coloque a chave grátis da Groq nas Configurações para eu responder qualquer pergunta."
+        ?: "Desculpe, senhor, não entendi esse comando."
 
     /** Tenta entender como comando. Retorna null se não for um comando conhecido. */
     fun tryAsk(raw: String): String? {
@@ -49,8 +49,7 @@ class LocalBrain(private val ctx: Context, private val tools: Tools) {
     /** Perguntas abertas ("o que é", "como", "por que"...) vão direto para a IA quando ela está configurada. */
     fun looksLikeQuestion(raw: String): Boolean {
         val t = norm(raw).replace(Regex("^(ei|ok|oi)?\\s*(jarvis|jarbas)[,!. ]*"), "")
-        return Regex("^(o que|oque|quem|como|quando|por que|porque|pq|qual|quais|quanto|quantos|quantas|onde|me explica|explica|explique|me conta|conta|me fala|fala sobre|sabe|voce sabe|traduz|traduza|calcula|calcule|escreve|escreva|me ajuda|me de|me da|resume|resuma|crie|cria|faz uma|faca)\\b").containsMatchIn(t) ||
-            t.endsWith("?")
+        return Regex("^(o que|oque|quem|como|quando|por que|porque|pq|qual|quais|quanto|quantos|quantas|onde|me explica|explica|explique|me conta|conta|me fala|fala sobre|sabe|voce sabe|traduz|traduza|calcula|calcule|escreve|escreva|me ajuda|me de|me da|resume|resuma|crie|cria|faz uma|faca)\\b").containsMatchIn(t)
     }
 
     private fun handle(t: String, pcCtx: Boolean): Pair<String, Boolean>? {

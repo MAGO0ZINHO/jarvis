@@ -13,6 +13,7 @@ import java.util.Locale
 class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private val local: LocalBrain) {
 
     private val groq = GroqBrain(prefs, tools)
+    private val free = FreeAiBrain()
 
     // Guarda as ultimas falas (so texto) para o Jarvis entender continuacoes
     private val history = mutableListOf<JSONObject>()
@@ -31,20 +32,21 @@ class Brain(private val prefs: JarvisPrefs, private val tools: Tools, private va
     }
 
     fun ask(userText: String): String {
-        val hasAi = prefs.claudeKey.isNotBlank() || prefs.groqKey.isNotBlank()
         // 1) Comandos conhecidos (ligar PC, abrir app...) rodam na hora, mesmo sem internet
-        if (!(hasAi && local.looksLikeQuestion(userText))) {
+        if (!local.looksLikeQuestion(userText)) {
             local.tryAsk(userText)?.let { return it }
         }
-        // 2) Perguntas e pedidos livres vão para a IA
-        return when {
-            prefs.claudeKey.isNotBlank() -> askClaude(userText)
-            prefs.groqKey.isNotBlank() -> try {
-                groq.ask(userText)
-            } catch (e: java.net.UnknownHostException) {
-                "Estou sem internet para responder perguntas agora, senhor. Os comandos do PC e do celular continuam funcionando."
+        // 2) Perguntas e pedidos livres vão para a IA (sempre existe uma: a grátis, sem chave)
+        return try {
+            when {
+                prefs.claudeKey.isNotBlank() -> askClaude(userText)
+                prefs.groqKey.isNotBlank() -> try { groq.ask(userText) } catch (e: Exception) { free.ask(userText) }
+                else -> free.ask(userText)
             }
-            else -> local.ask(userText)
+        } catch (e: java.net.UnknownHostException) {
+            local.tryAsk(userText) ?: "Estou sem internet para responder perguntas agora, senhor. Os comandos do PC e do celular continuam funcionando."
+        } catch (e: Exception) {
+            local.tryAsk(userText) ?: "A inteligência gratuita não respondeu agora, senhor. Tente de novo em alguns segundos."
         }
     }
 

@@ -62,8 +62,10 @@ $UI shot pc
 comando "abre o bloco de notas no pc" 8
 comando "liga o pc" 8
 
-comando "o que e um buraco negro?" 6
+comando "o que e um buraco negro?" 25
 $UI shot resposta
+comando "quem descobriu o brasil?" 25
+comando "me conta uma piada" 25
 adb shell am start -n $PKG/.MainActivity > /dev/null
 $UI tap "Configurações"
 sleep 3

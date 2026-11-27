@@ -255,10 +255,10 @@ fun ConfigPage(prefs: JarvisPrefs) {
         HudPanel {
             HudLabel("Inteligência (responder perguntas)")
             Text(
-                "Grátis: crie uma conta em console.groq.com, vá em API Keys, crie uma chave e cole aqui. Sem cartão.",
+                "O Jarvis já responde qualquer pergunta sem chave (IA grátis). Opcional: uma chave grátis da Groq deixa as respostas mais rápidas e permite comandos em linguagem livre.",
                 color = HudText.copy(alpha = 0.7f), fontFamily = HudFont, fontSize = 11.sp, lineHeight = 16.sp,
             )
-            HudField("Chave Groq (grátis)", groq, secret = true) { groq = it }
+            HudField("Chave Groq (opcional, grátis)", groq, secret = true) { groq = it }
             HudButton("Abrir console.groq.com", Modifier.fillMaxWidth()) {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
