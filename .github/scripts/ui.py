@@ -60,8 +60,16 @@ if __name__ == "__main__":
     elif cmd == "type":
         type_text(sys.argv[2])
     elif cmd == "shot":
-        import base64
+        # Captura a tela, reduz e imprime em pedaços pequenos (para ler no log)
+        import base64, io
+        from PIL import Image
         png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout
-        print(f"SHOT {sys.argv[2]} " + base64.b64encode(png).decode())
+        img = Image.open(io.BytesIO(png)).convert("RGB")
+        img.thumbnail((360, 800))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=70)
+        b = base64.b64encode(buf.getvalue()).decode()
+        for i in range(0, len(b), 3000):
+            print(f"SHOT {sys.argv[2]} {i // 3000:03d} {b[i:i + 3000]}")
     elif cmd == "size":
         print("TAMANHO DA TELA:", screen())

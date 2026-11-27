@@ -4,6 +4,7 @@ set -x
 PKG=com.jarvis.assistant
 UI="python3 .github/scripts/ui.py"
 
+pip install --quiet pillow || pip install --quiet --break-system-packages pillow
 mkdir -p /tmp/pc && cp pc/jarvis_pc_server.py /tmp/pc/
 (cd /tmp/pc && exec python3 -u jarvis_pc_server.py > /tmp/pc/log.txt 2>&1) &
 SERVER_PID=$!
@@ -73,6 +74,8 @@ $UI shot texto
 
 echo "===== HISTORICO DO JARVIS ====="
 adb logcat -d -s Jarvis:I | tail -40
+echo "===== VOSK ====="
+adb logcat -d | grep -i -E "vosk|VoskAPI|missing in vocabulary" | tail -15
 echo "===== PC DE TESTE ====="
 cat /tmp/pc/log.txt
 echo "===== ERROS ====="
