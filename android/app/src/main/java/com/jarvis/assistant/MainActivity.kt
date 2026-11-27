@@ -105,7 +105,7 @@ fun JarvisApp(prefs: JarvisPrefs) {
             HudTopBar()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (page) {
-                    Page.HOME -> HomePage(activate)
+                    Page.HOME -> HomePage(prefs, activate) { page = it }
                     Page.LOG -> LogPage()
                     Page.TEXT -> TextPage { text ->
                         if (micGranted(ctx)) sendToService(ctx, JarvisService.ACTION_TEXT, text)
@@ -139,19 +139,20 @@ private fun wakePc(ctx: Context, prefs: JarvisPrefs) {
 
 private fun statusText(s: JState) = when (s) {
     JState.OFF -> "TOQUE PARA ATIVAR"
-    JState.IDLE -> "DIGA \"EI JARVIS\""
+    JState.IDLE -> if (JarvisLog.wakeWordOn.value) "DIGA \"EI JARVIS\"" else "TOQUE NA ESFERA PARA FALAR"
     JState.LISTENING -> "OUVINDO…"
     JState.THINKING -> "PROCESSANDO…"
     JState.SPEAKING -> "RESPONDENDO…"
 }
 
 @Composable
-fun HomePage(onOrb: () -> Unit) {
+fun HomePage(prefs: JarvisPrefs, onOrb: () -> Unit, onGo: (Page) -> Unit) {
     val state = JarvisLog.state.value
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        SetupChecklist(prefs, onGo)
         // A esfera ocupa o espaço que sobrar, então o texto nunca sai da tela
         JarvisOrb(
             state, JarvisLog.level.value,

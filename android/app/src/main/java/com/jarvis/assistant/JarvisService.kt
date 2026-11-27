@@ -39,6 +39,7 @@ object JarvisLog {
     val lastUser = mutableStateOf("")
     val lastReply = mutableStateOf("")
     val wakeTick = mutableIntStateOf(0)
+    val wakeWordOn = mutableStateOf(false)
     private val main = Handler(Looper.getMainLooper())
     fun set(s: JState) = main.post { state.value = s; if (s != JState.LISTENING) level.value = 0f }
     fun add(s: String) {
@@ -150,7 +151,7 @@ class JarvisService : Service() {
         try {
             if (porcupine == null) {
                 if (prefs.picovoiceKey.isBlank()) {
-                    JarvisLog.add("⚠️ Configure a chave Picovoice para usar \"Jarvis\" por voz.")
+                    JarvisLog.wakeWordOn.value = false
                     return
                 }
                 val assetFiles = assets.list("")?.toList() ?: emptyList()
@@ -171,8 +172,11 @@ class JarvisService : Service() {
             }
             porcupine?.start()
             wakeListening = true
+            JarvisLog.wakeWordOn.value = true
         } catch (e: Exception) {
-            JarvisLog.add("Erro na palavra de ativacao: ${e.message}")
+            JarvisLog.wakeWordOn.value = false
+            porcupine = null
+            JarvisLog.add("⚠️ Chave Picovoice inválida ou sem internet na primeira ativação: ${e.message}")
         }
     }
 
