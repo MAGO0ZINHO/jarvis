@@ -68,6 +68,8 @@ class JarvisService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private val fxPlayer = Executors.newSingleThreadExecutor()
+    private val fxFiles = HashMap<String, java.io.File>()
     private lateinit var prefs: JarvisPrefs
     private lateinit var brain: Brain
 
@@ -94,6 +96,17 @@ class JarvisService : Service() {
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) {}
                     override fun onDone(id: String?) {
+                        val file = synchronized(fxFiles) { fxFiles.remove(id) }
+                        if (file != null) {
+                            // Fala gerada em arquivo: toca com o efeito de voz de IA, na ordem
+                            fxPlayer.execute {
+                                try { VoiceFx.playBlocking(file) } catch (_: Exception) {}
+                                file.delete()
+                                val cb = synchronized(pendingDone) { pendingDone.remove(id) }
+                                if (cb != null) main.post(cb)
+                            }
+                            return
+                        }
                         val cb = synchronized(pendingDone) { pendingDone.remove(id) }
                         if (cb != null) main.post(cb)
                     }
@@ -303,7 +316,16 @@ class JarvisService : Service() {
         val id = UUID.randomUUID().toString()
         if (onDone != null) synchronized(pendingDone) { pendingDone[id] = onDone }
         JarvisVoice.apply(t, prefs)
-        t.speak(text, TextToSpeech.QUEUE_ADD, null, id)
+        if (prefs.voiceFx) {
+            val f = java.io.File(cacheDir, "fala_$id.wav")
+            synchronized(fxFiles) { fxFiles[id] = f }
+            if (t.synthesizeToFile(text, null, f, id) != TextToSpeech.SUCCESS) {
+                synchronized(fxFiles) { fxFiles.remove(id) }
+                t.speak(text, TextToSpeech.QUEUE_ADD, null, id)
+            }
+        } else {
+            t.speak(text, TextToSpeech.QUEUE_ADD, null, id)
+        }
     }
 
     override fun onDestroy() {
@@ -314,6 +336,7 @@ class JarvisService : Service() {
         destroyRecognizer()
         tts?.shutdown()
         worker.shutdownNow()
+        fxPlayer.shutdownNow()
         super.onDestroy()
     }
 }

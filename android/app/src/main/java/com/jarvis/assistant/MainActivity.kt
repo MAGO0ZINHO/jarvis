@@ -157,14 +157,17 @@ fun HomePage(prefs: JarvisPrefs, onOrb: () -> Unit, onGo: (Page) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SetupChecklist(prefs, onGo)
+        HudInfoRow(prefs, top = true)
         // A esfera ocupa o espaço que sobrar, então o texto nunca sai da tela
         JarvisOrb(
             state, JarvisLog.level.value,
             Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = "Esfera do Jarvis" },
             onTap = onOrb,
         )
+        HudInfoRow(prefs, top = false)
+        Spacer(Modifier.height(6.dp))
         Text(statusText(state), color = HudCyan, fontFamily = HudFont, fontSize = 14.sp, letterSpacing = 3.sp)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         val user = JarvisLog.lastUser.value
         val reply = JarvisLog.lastReply.value
         Column(

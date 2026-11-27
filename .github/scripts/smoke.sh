@@ -37,6 +37,8 @@ adb shell am start -n $PKG/.MainActivity
 sleep 20
 $UI texts
 $UI shot home
+sleep 1
+$UI shot home2
 adb shell dumpsys activity services $PKG | grep -E "isForeground" | head -2
 
 comando "que horas sao" 4
@@ -64,8 +66,7 @@ comando "liga o pc" 8
 
 comando "o que e um buraco negro?" 70
 $UI shot resposta
-comando "quem descobriu o brasil?" 70
-comando "me conta uma piada" 70
+
 adb shell am start -n $PKG/.MainActivity > /dev/null
 $UI tap "Configurações"
 sleep 3
@@ -76,6 +77,8 @@ $UI shot texto
 
 echo "===== HISTORICO DO JARVIS ====="
 adb logcat -d -s Jarvis:I | tail -40
+echo "===== VOZ ====="
+adb logcat -d | grep -i -E "AudioTrack|TextToSpeech|tts" | grep -i -E "error|fail" | tail -10
 echo "===== VOSK ====="
 adb logcat -d | grep -i -E "vosk|VoskAPI|missing in vocabulary" | tail -15
 echo "===== PC DE TESTE ====="

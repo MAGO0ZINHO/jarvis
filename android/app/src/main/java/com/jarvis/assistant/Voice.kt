@@ -71,12 +71,23 @@ fun VoicePanel(prefs: JarvisPrefs) {
     var selected by remember { mutableStateOf(prefs.voiceName) }
     var pitch by remember { mutableFloatStateOf(prefs.pitch) }
     var rate by remember { mutableFloatStateOf(prefs.rate) }
+    var fx by remember { mutableStateOf(prefs.voiceFx) }
+    val cache = ctx.cacheDir
 
     DisposableEffect(Unit) {
         val holder = arrayOfNulls<TextToSpeech>(1)
         holder[0] = TextToSpeech(ctx) { status ->
             val e = holder[0]
             if (status == TextToSpeech.SUCCESS && e != null) {
+                e.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) {
+                        val f = java.io.File(cache, "teste_voz.wav")
+                        if (id == "teste_fx" && f.exists()) Thread { try { VoiceFx.playBlocking(f) } catch (_: Exception) {} }.start()
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) {}
+                })
                 voices = JarvisVoice.ptVoices(e.voices)
                 if (selected.isBlank()) selected = JarvisVoice.defaultVoice(e.voices)?.name ?: ""
                 tts = e
@@ -90,7 +101,8 @@ fun VoicePanel(prefs: JarvisPrefs) {
         voices.firstOrNull { it.name == selected }?.let { e.voice = it }
         e.setPitch(pitch)
         e.setSpeechRate(rate)
-        e.speak(JarvisVoice.SAMPLE, TextToSpeech.QUEUE_FLUSH, null, "teste")
+        if (fx) e.synthesizeToFile(JarvisVoice.SAMPLE, null, java.io.File(cache, "teste_voz.wav"), "teste_fx")
+        else e.speak(JarvisVoice.SAMPLE, TextToSpeech.QUEUE_FLUSH, null, "teste")
     }
 
     val sliderColors = SliderDefaults.colors(
@@ -106,6 +118,9 @@ fun VoicePanel(prefs: JarvisPrefs) {
         Text("Velocidade: ${"%.2f".format(rate)}", color = HudText, fontFamily = HudFont, fontSize = 12.sp)
         Slider(rate, { rate = it; prefs.rate = it }, valueRange = 0.5f..1.6f, colors = sliderColors)
 
+        HudButton(if (fx) "Efeito voz de IA: LIGADO" else "Efeito voz de IA: DESLIGADO", Modifier.fillMaxWidth()) {
+            fx = !fx; prefs.voiceFx = fx; test()
+        }
         Row {
             HudButton("Testar voz", Modifier.weight(1f), primary = true) { test() }
             Spacer(Modifier.width(10.dp))

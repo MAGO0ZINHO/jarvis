@@ -23,5 +23,6 @@ class JarvisPrefs(context: Context) {
     // Voz
     var voiceName: String get() = get("voiceName"); set(v) = set("voiceName", v)
     var pitch: Float get() = p.getFloat("pitch", 0.85f); set(v) = p.edit().putFloat("pitch", v).apply()
+    var voiceFx: Boolean get() = p.getBoolean("voiceFx", true); set(v) = p.edit().putBoolean("voiceFx", v).apply()
     var rate: Float get() = p.getFloat("rate", 1.05f); set(v) = p.edit().putFloat("rate", v).apply()
 }
