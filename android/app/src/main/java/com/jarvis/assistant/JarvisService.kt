@@ -42,6 +42,7 @@ object JarvisLog {
     private val main = Handler(Looper.getMainLooper())
     fun set(s: JState) = main.post { state.value = s; if (s != JState.LISTENING) level.value = 0f }
     fun add(s: String) {
+        android.util.Log.i("Jarvis", s)
         main.post {
             lines.add(0, s)
             if (lines.size > 100) lines.removeAt(lines.size - 1)

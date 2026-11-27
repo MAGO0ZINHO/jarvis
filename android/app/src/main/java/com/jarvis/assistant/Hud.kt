@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -170,17 +172,17 @@ fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavItem(page == Page.LOG, { onPage(Page.LOG) }) { tint ->
+            NavItem("Histórico", page == Page.LOG, { onPage(Page.LOG) }) { tint ->
                 Icon(Icons.AutoMirrored.Filled.List, "Histórico", tint = tint)
             }
-            NavItem(page == Page.PC, { onPage(Page.PC) }) { tint ->
+            NavItem("PC", page == Page.PC, { onPage(Page.PC) }) { tint ->
                 Canvas(Modifier.size(22.dp)) { drawPower(center, size.minDimension * 0.85f, tint) }
             }
             Spacer(Modifier.width(76.dp))
-            NavItem(page == Page.TEXT, { onPage(Page.TEXT) }) { tint ->
+            NavItem("Texto", page == Page.TEXT, { onPage(Page.TEXT) }) { tint ->
                 Icon(Icons.Filled.Edit, "Comando por texto", tint = tint)
             }
-            NavItem(page == Page.CONFIG, { onPage(Page.CONFIG) }) { tint ->
+            NavItem("Configurações", page == Page.CONFIG, { onPage(Page.CONFIG) }) { tint ->
                 Icon(Icons.Filled.Settings, "Configurações", tint = tint)
             }
         }
@@ -192,7 +194,8 @@ fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit) {
                 .clip(CircleShape)
                 .background(HudDeep)
                 .border(2.dp, if (page == Page.HOME) HudCyan else HudCyan.copy(alpha = 0.6f), CircleShape)
-                .clickable(onClick = onMic),
+                .clickable(onClick = onMic)
+                .semantics { contentDescription = "Microfone" },
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawCircle(HudCyan.copy(alpha = 0.35f), size.minDimension * 0.4f, style = Stroke(1.5f))
@@ -203,8 +206,11 @@ fun HudBottomBar(page: Page, onPage: (Page) -> Unit, onMic: () -> Unit) {
 }
 
 @Composable
-private fun NavItem(selected: Boolean, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-    Box(Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+private fun NavItem(desc: String, selected: Boolean, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    Box(
+        Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
         icon(if (selected) HudCyan else HudCyan.copy(alpha = 0.5f))
     }
 }
