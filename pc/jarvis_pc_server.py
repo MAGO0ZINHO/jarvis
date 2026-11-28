@@ -104,6 +104,21 @@ def local_ip() -> str:
     return "127.0.0.1"
 
 
+def all_ips() -> list:
+    """Todos os IPs locais do PC (o principal primeiro)."""
+    ips = []
+    main_ip = local_ip()
+    if not main_ip.startswith("127."):
+        ips.append(main_ip)
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127.") and ip not in ips:
+                ips.append(ip)
+    except OSError:
+        pass
+    return ips or ["127.0.0.1"]
+
+
 def allow_firewall():
     """Libera as portas do Jarvis no Firewall do Windows (pede permissão de administrador uma vez)."""
     if not IS_WIN:
@@ -150,7 +165,7 @@ def discovery_loop():
         try:
             data, addr = s.recvfrom(1024)
             if data.strip() == b"JARVIS_DISCOVER":
-                info = {"jarvis": 1, "name": socket.gethostname(), "ip": local_ip(), "port": PORT}
+                info = {"jarvis": 1, "name": socket.gethostname(), "ip": local_ip(), "ips": all_ips(), "port": PORT}
                 s.sendto(json.dumps(info).encode("utf-8"), addr)
         except Exception:
             time.sleep(1)
@@ -178,6 +193,12 @@ def wol_listener(port: int):
 
 PREPARE_PS1 = r"""
 $ErrorActionPreference = 'SilentlyContinue'
+# Remove bloqueios criados pelo Windows quando o aviso do firewall foi fechado/cancelado
+$prog = '__PROG__'
+Get-NetFirewallApplicationFilter | Where-Object { $_.Program -ieq $prog -or $_.Program -like '*JarvisPC*' } |
+  Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' } | Remove-NetFirewallRule
+netsh advfirewall firewall delete rule name="Jarvis PC (programa)" | Out-Null
+netsh advfirewall firewall add rule name="Jarvis PC (programa)" dir=in action=allow program="$prog" profile=any | Out-Null
 # Firewall
 netsh advfirewall firewall delete rule name="Jarvis PC (TCP)" | Out-Null
 netsh advfirewall firewall delete rule name="Jarvis PC (UDP)" | Out-Null
@@ -207,7 +228,8 @@ def prepare_pc():
         return
     path = os.path.join(os.environ.get("TEMP", BASE), "jarvis_preparar_pc.ps1")
     with open(path, "w", encoding="utf-8-sig") as f:
-        f.write(PREPARE_PS1.replace("__PORT__", str(PORT)))
+        prog = sys.executable if getattr(sys, "frozen", False) else sys.executable
+        f.write(PREPARE_PS1.replace("__PORT__", str(PORT)).replace("__PROG__", prog))
     ctypes.windll.shell32.ShellExecuteW(
         None, "runas", "powershell.exe",
         f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{path}"', None, 0,
@@ -470,10 +492,11 @@ def run_tray() -> bool:
 
     menu = pystray.Menu(
         pystray.MenuItem(lambda i: f"PIN de pareamento: {CFG['pin']}", None, enabled=False),
-        pystray.MenuItem(lambda i: f"{socket.gethostname()}  ·  {local_ip()}:{PORT}", None, enabled=False),
+        pystray.MenuItem(lambda i: f"{socket.gethostname()}  ·  porta {PORT}", None, enabled=False),
+        pystray.MenuItem(lambda i: "IP: " + "  ou  ".join(all_ips()[:3]), None, enabled=False),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Preparar PC para ligar pelo celular", lambda i, it: prepare_pc()),
-        pystray.MenuItem("Liberar no Firewall (se o celular não achar o PC)", lambda i, it: allow_firewall()),
+        pystray.MenuItem("Liberar no Firewall (se der time out no celular)", lambda i, it: prepare_pc()),
         pystray.MenuItem("Gerar novo PIN (desconecta celulares)", new_pin),
         pystray.MenuItem("Iniciar com o Windows", lambda i, it: set_autostart(not autostart_enabled()),
                          checked=lambda it: autostart_enabled()),
@@ -504,12 +527,12 @@ def main():
         CFG["autostart_set"] = True
         save_config(CFG)
 
-    if IS_WIN and not CFG.get("prepared_v2"):
+    if IS_WIN and not CFG.get("prepared_v3"):
         try:
             prepare_pc()
         except Exception:
             pass
-        CFG["prepared_v2"] = True
+        CFG["prepared_v3"] = True
         save_config(CFG)
 
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)

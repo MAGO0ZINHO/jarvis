@@ -10,7 +10,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 
 /** Um PC encontrado na rede pela descoberta automática. */
-data class FoundPc(val name: String, val ip: String, val port: Int)
+data class FoundPc(val name: String, val ip: String, val port: Int, val ips: List<String> = emptyList())
 
 /** Conversa com o Jarvis PC (servidor) rodando no computador. */
 class PcClient(private val prefs: JarvisPrefs) {
@@ -60,7 +60,8 @@ class PcClient(private val prefs: JarvisPrefs) {
                     val j = JSONObject(String(pkt.data, 0, pkt.length, Charsets.UTF_8))
                     if (j.optInt("jarvis") == 1) {
                         val ip = pkt.address.hostAddress ?: j.optString("ip")
-                        found[ip] = FoundPc(j.optString("name", ip), ip, j.optInt("port", 8765))
+                        val others = j.optJSONArray("ips")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+                        found[j.optString("name", ip)] = FoundPc(j.optString("name", ip), ip, j.optInt("port", 8765), others)
                     }
                 } catch (_: SocketTimeoutException) {
                 } catch (_: Exception) {
@@ -72,6 +73,27 @@ class PcClient(private val prefs: JarvisPrefs) {
 
     /** Pareia com o PC usando o PIN mostrado na bandeja do Windows e salva tudo. */
     fun pair(pc: FoundPc, pin: String) {
+        // Tenta o IP de onde veio a resposta e depois os outros IPs do PC
+        val candidates = (listOf(pc.ip) + pc.ips).distinct()
+        var timeoutErr: Exception? = null
+        for (ip in candidates) {
+            try {
+                pairAt(pc.copy(ip = ip), pin)
+                return
+            } catch (e: java.net.SocketTimeoutException) {
+                timeoutErr = e
+            } catch (e: java.net.ConnectException) {
+                timeoutErr = e
+            }
+        }
+        throw IOException(
+            "o PC não respondeu (time out). No PC, clique no ícone do Jarvis perto do relógio → " +
+                "\"Liberar no Firewall\" e aceite a permissão. Confira também se o celular está no mesmo Wi-Fi, sem VPN.",
+            timeoutErr,
+        )
+    }
+
+    private fun pairAt(pc: FoundPc, pin: String) {
         val c = URL(base(pc.ip, pc.port.toString()) + "/pair").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.connectTimeout = 4000
